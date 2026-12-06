@@ -1,4 +1,6 @@
 ﻿using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
 using DesktopLauncher.Models;
 using DesktopLauncher.Services;
 
@@ -13,6 +15,9 @@ public partial class App : Application
     private HotKey? _hotKey;
     private DesktopLauncher.MainWindow? _window;
     private MiniWindow? _mini;
+    private IntPtr _miniHandle;
+    private AppSettings? _settings;
+    private DispatcherTimer? _fullScreenTimer;
     private bool _trayHintShown;
     private bool _exiting;
 
@@ -60,11 +65,11 @@ public partial class App : Application
             _tray.SetHotKeyText(_hotKey.DisplayText);
             _mini.SetHotKeyText(_hotKey.DisplayText);
         };
-        _window.IsVisibleChanged += (_, _) =>
-        {
-            if (_window.IsVisible) _mini.Hide();
-            else if (!_exiting) _mini.Show();
-        };
+        _settings = settings;
+        _miniHandle = new WindowInteropHelper(_mini).EnsureHandle();
+        _window.IsVisibleChanged += (_, _) => UpdateMini();
+        _fullScreenTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background,
+            (_, _) => UpdateMini(), Dispatcher);
 
         if (!_hotKey.Register())
         {
@@ -72,8 +77,21 @@ public partial class App : Application
                 System.Windows.Forms.ToolTipIcon.Warning);
         }
 
-        if (e.Args.Contains(StartupRegistration.BackgroundArg)) _mini.Show();
+        if (e.Args.Contains(StartupRegistration.BackgroundArg)) UpdateMini();
         else _window.ShowLauncher();
+    }
+
+    /// <summary>
+    /// The mini icon stands in for the launcher while it is closed, except over another app's full screen
+    /// on the same monitor. The hotkey and the tray icon still open the launcher then.
+    /// </summary>
+    private void UpdateMini()
+    {
+        if (_mini is null || _window is null || _settings is null) return;
+        var show = !_exiting && !_window.IsVisible
+            && !(_settings.HideOverFullScreen && FullScreen.IsActiveOnMonitorOf(_miniHandle));
+        if (show && !_mini.IsVisible) _mini.Show();
+        else if (!show && _mini.IsVisible) _mini.Hide();
     }
 
     private void OnClosedToTray()
@@ -86,6 +104,7 @@ public partial class App : Application
     private void ExitApp()
     {
         _exiting = true;
+        _fullScreenTimer?.Stop();
         _window?.PrepareExit();
         Shutdown();
     }

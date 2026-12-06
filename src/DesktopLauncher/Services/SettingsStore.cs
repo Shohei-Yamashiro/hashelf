@@ -16,6 +16,9 @@ public sealed class AppSettings
 
     public RowSpacing RowSpacing { get; set; } = RowSpacing.Normal;
 
+    /// <summary>Hide the mini icon while another app is full screen on its monitor.</summary>
+    public bool HideOverFullScreen { get; set; } = true;
+
     /// <summary>The hotkey that opens the launcher, such as "Ctrl+Alt+Space"; null for the default.</summary>
     public string? HotKey { get; set; }
 

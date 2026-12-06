@@ -42,6 +42,7 @@ public partial class SettingsWindow : Window
             RowSpacing.Relaxed => RelaxedRadio,
             _ => NormalRadio,
         }).IsChecked = true;
+        FullScreenBox.IsChecked = settings.HideOverFullScreen;
         StartupBox.IsChecked = StartupRegistration.IsEnabled;
     }
 
@@ -108,6 +109,7 @@ public partial class SettingsWindow : Window
         _settings.RowSpacing = CompactRadio.IsChecked == true ? RowSpacing.Compact
             : RelaxedRadio.IsChecked == true ? RowSpacing.Relaxed
             : RowSpacing.Normal;
+        _settings.HideOverFullScreen = FullScreenBox.IsChecked == true;
         _store.Save(_settings);
 
         try
